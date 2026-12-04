@@ -257,8 +257,11 @@ static int bridge_init(void)
     g_stock_obj = stock_create();
     if (!g_stock_obj) { bridge_log("STOCK_CREATE", 0, 0); return -1; }
     g_stock_vtable = *(void ***)g_stock_obj;
+    if (!g_stock_vtable) { bridge_log("STOCK_VTABLE", 0, 0); return -1; }
     g_bridge_vtable = (void **)malloc(sizeof(void *) * VTABLE_SLOTS);
     if (!g_bridge_vtable) { bridge_log("VTABLE_MALLOC", 0, 0); return -1; }
+    /* 32 slots covers the observed gralloc DisplayBufferVdiImpl vtable.
+     * Revisit this bound if the vendor ABI grows. */
     memcpy(g_bridge_vtable, g_stock_vtable, sizeof(void *) * VTABLE_SLOTS);
 
     replace_slot(dlsym(g_stock_lib,
@@ -281,6 +284,7 @@ static int bridge_init(void)
         (void *)bridge_CloneDma);
 
     g_bridge_obj = malloc(sizeof(void *));
+    if (!g_bridge_obj) { bridge_log("OBJ_MALLOC", 0, 0); return -1; }
     *(void **)g_bridge_obj = g_bridge_vtable;
     g_ready = 1;
     fprintf(stderr, "L420X_BRIDGE READY stock=%p vtable=%p obj=%p\n",
