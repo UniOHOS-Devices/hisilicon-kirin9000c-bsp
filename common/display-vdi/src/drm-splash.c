@@ -179,11 +179,15 @@ static int set_crtc(uint32_t fb)
 
 static void cleanup(void)
 {
-    if (g_changed && set_crtc(g_original_fb) == 0) {
-        puts("DRM_SPLASH_RESTORED");
-        g_changed = 0;
+    if (g_changed) {
+        if (set_crtc(g_original_fb) == 0) {
+            puts("DRM_SPLASH_RESTORED");
+            g_changed = 0;
+        } else {
+            printf("DRM_SPLASH_RESTORE_FAIL=%s\n", strerror(errno));
+        }
     }
-    if (g_fb) {
+    if (!g_changed && g_fb) {
         uint32_t fb = g_fb;
         if (xioctl(g_fd, DRM_IOCTL_MODE_RMFB, &fb) < 0)
             printf("DRM_SPLASH_RMFB_WARN=%s\n", strerror(errno));
@@ -193,7 +197,7 @@ static void cleanup(void)
         munmap(g_map, g_map_size);
         g_map = NULL;
     }
-    if (g_dumb) {
+    if (!g_changed && g_dumb) {
         struct drm_mode_destroy_dumb dumb = { .handle = g_dumb };
         if (xioctl(g_fd, DRM_IOCTL_MODE_DESTROY_DUMB, &dumb) < 0)
             printf("DRM_SPLASH_DESTROY_DUMB_WARN=%s\n", strerror(errno));

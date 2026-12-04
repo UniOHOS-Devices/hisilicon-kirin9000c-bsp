@@ -432,10 +432,22 @@ void drm_present_close(struct drm_present *present)
 {
     if (present == NULL) return;
     if (present->changed) {
-        if (set_crtc(present, present->original_fb) == 0) present->changed = 0;
+        if (set_crtc(present, present->original_fb) == 0) {
+            present->changed = 0;
+            present->current_fb = 0;
+        } else {
+            fprintf(stderr, "DRM_PRESENT_RESTORE_FAIL errno=%d err=%s\n",
+                    errno, strerror(errno));
+        }
     }
     for (size_t i = 0; i < present->buffer_count; i++) {
-        if (present->buffers[i].used) destroy_buffer(present, &present->buffers[i]);
+        if (!present->buffers[i].used) continue;
+        if (present->changed && present->buffers[i].fb == present->current_fb) {
+            fprintf(stderr, "DRM_PRESENT_KEEP_CURRENT fb=%u\n",
+                    present->buffers[i].fb);
+            continue;
+        }
+        destroy_buffer(present, &present->buffers[i]);
     }
     present->buffer_count = 0;
     if (present->master) {
