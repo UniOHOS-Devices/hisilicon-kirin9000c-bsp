@@ -1,0 +1,93 @@
+**English** | [简体中文](README.zh-CN.md)
+
+# DRM/KMS and CPU Display Adaptation (`common/display-vdi/`)
+
+Source-only userspace display adaptation shared by HiSilicon Kirin 9000C PCs.
+The current reference target is the Huawei Qingyun L420x running the stock UOS
+5.10.97 arm64 kernel.
+
+## Components
+
+| Path | Purpose |
+| :--- | :--- |
+| `src/drm-present.c`, `src/drm-present.h` | Minimal DRM/KMS dumb-buffer, PRIME and page-flip helper used by the CPU rendering tools. |
+| `src/drm-buffer-alloc.c`, `src/drm-buffer-alloc.h` | OpenHarmony `BufferHandle` allocation helper on top of DRM dumb buffers. |
+| `src/drm-query.c` | Read-only connector, CRTC and mode inventory tool. |
+| `src/drm-composer.c` | Small userspace composer that owns `/dev/dri/card0` and serves frame requests over a Unix socket. |
+| `src/drm-splash.c` | Raw XRGB splash presenter used for early display validation. |
+| `src/sw-desktop.c` | CPU-rasterised layered desktop demo with page flips; no GPU, HVGR or HDF dependency. |
+| `src/display-buffer-bridge.c` | Bounded wrapper around the stock vendor display-buffer VDI; replaces allocation, mmap and free slots with DRM dumb-buffer/PRIME operations. |
+| `include/oh-buffer-handle.h` | OpenHarmony `BufferHandle` ABI prefix used by the buffer bridge. |
+
+## Current status
+
+- DRM/KMS scanout, dumb-buffer allocation, PRIME export/import and page flip
+  have been validated on the L420x panel.
+- The CPU software desktop produces live, changing frames on the panel.
+- The display HDI VDI implementation is not part of this Apache-2.0 source
+  drop. See [License boundary](#license-boundary).
+- Native OpenHarmony desktop bring-up is **not complete**. RenderService
+  registers SA10, but SA10 is not visible to Foundation yet
+  (`GetSaWrap SA:10 not start`), so no native first frame is produced.
+- GPU/HVGR acceleration is out of scope for this stage. The code paths here are
+  CPU rendering and DRM/KMS only.
+
+## Build
+
+Requirements:
+
+- an aarch64 Linux cross compiler (default: `aarch64-linux-gnu-gcc`);
+- Linux DRM UAPI headers (`drm/drm.h`, `drm/drm_mode.h`,
+  `drm/drm_fourcc.h`);
+- a POSIX libc with `dlopen`, `pthread` and `mmap` support.
+
+```bash
+make
+```
+
+`make` builds the DRM tools, the display-buffer bridge and the static
+buffer-alloc helper. The tools open `/dev/dri/card0` directly.
+
+Build products are intentionally ignored by Git. Never commit `.so`, `.a`,
+`.o` or deployment images.
+
+To build for the host for syntax checking:
+
+```bash
+make CC=gcc AR=ar
+```
+
+## Runtime notes
+
+- The DRM node is `/dev/dri/card0`.
+- The L420x panel backlight is exposed at
+  `/sys/devices/platform/amba/fa04d000.i2c/i2c-4/4-002c/backlight/mipi2edp-backlight/`.
+- `src/display-buffer-bridge.c` expects a private copy of the stock vendor
+  display-buffer VDI at `/data/libstock_display_buffer_vdi.z.so`. That library
+  is **not** part of this repository and must be supplied locally from the
+  device's own vendor partition.
+- The bridge is loaded through a private mount namespace bind mount; do not
+  modify the vendor partition or the system baseline.
+
+## Boundaries
+
+- No kernel changes, no HVGR/GPU work and no HDF reimplementation.
+- No proprietary binaries, firmware, vendor libraries or prebuilt images are
+  stored in this repository.
+- The GPL-3.0-derived HDI VDI implementation is not included here.
+- The code uses standard Linux UAPI system calls only.
+
+## License boundary
+
+The HDI VDI implementation is not included in this Apache-2.0 source drop.
+The current implementation is derived from the GPL-3.0
+[`L410-HarmonyOS-Adaptations`](https://github.com/flyqie/L410-HarmonyOS-Adaptations)
+display composer and remains under GPL-3.0 in that project. It must not be
+copied into this repository.
+
+The DRM/KMS tools and the display-buffer bridge in this directory are provided
+under Apache-2.0.
+
+## License
+
+Apache License 2.0. See the repository `LICENSE` and `NOTICE` files.
