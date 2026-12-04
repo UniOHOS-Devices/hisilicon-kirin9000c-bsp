@@ -1,0 +1,9 @@
+UniOHOS HiSilicon Kirin 9000C Hardware Adaptation Layer (BSP)
+Copyright 2026 UniOHOS Contributors
+
+This product includes software developed by the UniOHOS community
+(https://github.com/UniOHOS).
+
+Zero proprietary vendor binaries, firmware blobs, or commercial assets are
+distributed in this repository. All source files are licensed under the
+Apache License, Version 2.0 unless explicitly noted otherwise in file headers.

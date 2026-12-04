@@ -1,0 +1,32 @@
+# Build artifacts & compiled binaries (strictly forbidden in UniOHOS repos)
+build/
+out/
+dist/
+*.o
+*.a
+*.so
+*.so.*
+*.ko
+*.img
+*.erofs
+*.hap
+*.apk
+*.bin
+*.fw
+*.ta
+*.dtb
+*.dtbo
+*.aml
+*.pyc
+__pycache__/
+.build_tmp/
+
+# Keys & local editor files
+*.key
+*.pem
+*.der
+*.p12
+.DS_Store
+*.swp
+.vscode/
+.idea/

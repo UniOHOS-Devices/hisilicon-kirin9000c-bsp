@@ -1,0 +1,34 @@
+name: Hygiene, DCO & Syntax Gate
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  hygiene:
+    uses: UniOHOS/.github/.github/workflows/reusable-hygiene-gate.yml@main
+
+  syntax:
+    name: Script & Config Syntax Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Python & Shell Script Syntax
+        run: |
+          python3 -c '
+          import os, py_compile, subprocess
+          for dp, dn, fn in os.walk("."):
+              dn[:] = [d for d in dn if d != ".git"]
+              for f in fn:
+                  p = os.path.join(dp, f)
+                  if f.endswith(".py"):
+                      py_compile.compile(p, doraise=True)
+                  elif f.endswith(".sh"):
+                      subprocess.check_call(["bash", "-n", p])
+          print("SYNTAX_CHECK_PASS")
+          '
